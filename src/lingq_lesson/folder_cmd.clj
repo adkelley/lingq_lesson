@@ -7,6 +7,7 @@
    [lingq-lesson.lesson-options :as lesson-options]
    [lingq-lesson.lingq :as lingq]
    [lingq-lesson.openai.article-classifier :as openai-article-classifier]
+   [lingq-lesson.openai.description :as desc]
    [lingq-lesson.openai.text-to-speech :as tts]
    [lingq-lesson.typesafe.article-classifier :as typesafe-article-classifier]))
 
@@ -67,9 +68,10 @@
                   :require false
                   :default nil
                   :validate lesson-options/positive-course-id?}
-   :description  {:desc "Article description"
+   :description  {:desc "Override the generated Japanese description (1–200 characters)"
                   :require false
-                  :default nil}
+                  :coerce :string
+                  :validate desc/valid-description?}
    :dry-run      {:desc "Assess article category and difficulty without creating a lesson"
                   :require false
                   :default false
@@ -109,8 +111,9 @@
                            "typesafe" (typesafe-article-classifier/article-text->classification! text)
                            "openai" (openai-article-classifier/article-text->classification! text)))
         difficulty (or (lesson-options/choice->difficulty jlpt-level) (lesson-options/choice->difficulty (:jlpt-level classification)))
-        category (or category (:category classification))]
-    (lesson-options/print-assessment! title category difficulty)
+        category (or category (:category classification))
+        description (desc/resolve-description! description text dry-run)]
+    (lesson-options/print-assessment! title description category difficulty)
     (when-not dry-run
       (let [course-id (or course-id
                           (lesson-options/resolve-course-id

@@ -110,7 +110,7 @@ To create the lesson with automatic assessment and a description of your choice,
 bb lingq folder ./morning-walk --description "朝の湖を歩いた記録。"
 ```
 
-The description is optional. Folder imports also accept `--classifier`,
+Folder imports generate a Japanese description from the transcript unless you supply one. Descriptions are limited to 200 characters. URL imports keep an existing article description within that limit and generate one when it is missing or too long. Dry runs skip generation. Folder imports also accept `--classifier`,
 `--course-id`, and `--voice`. Run `bb lingq folder --help` for the full list.
 
 ### Manage courses and lessons

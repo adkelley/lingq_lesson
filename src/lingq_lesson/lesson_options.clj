@@ -4,8 +4,9 @@
 (def supported-classifiers #{"typesafe" "openai"})
 
 (defn print-assessment!
-  [title category difficulty]
+  [title description category difficulty]
   (println (format "Title: %s" title))
+  (println (format "Description: %s" (or description "Will be generated on import")))
   (println (format "Category: %s" category))
   (println (format "Lingq Level: %s" (:lingq-level difficulty)))
   (println (format "JLPT Level: %s" (:jlpt-level difficulty))))

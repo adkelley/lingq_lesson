@@ -2,7 +2,9 @@
   (:require
    [clojure.string :as string]
    [clojure.test :refer [deftest is]]
+   [hato.client :as http]
    [lingq-lesson.api :as api]
+   [lingq-lesson.openai.description :as desc]
    [lingq-lesson.openai :as openai]))
 
 (deftest redact-headers-normalizes-and-redacts-authorization
@@ -42,3 +44,20 @@
   (is (= "{\"error\":{\"message\":\"Invalid request\"}}"
          (api/body->string
           (.getBytes "{\"error\":{\"message\":\"Invalid request\"}}" "UTF-8")))))
+
+(deftest generated-description-enforces-the-character-limit
+  (let [limit (str (apply str (repeat 199 "湖")) "🌸")
+        reply (atom (str limit "。"))]
+    (with-redefs [openai/api-key (constantly "test")
+                  http/post (fn [url opts]
+                              (is (= openai/responses-url url))
+                              (is (= "本文" (:input (api/decode (:body opts)))))
+                              {:status 200
+                               :body (api/encode {:output [{:type "message"
+                                                            :content [{:type "output_text" :text @reply}]}]})})]
+      (is (desc/valid-description? limit))
+      (is (not (desc/valid-description? @reply)))
+      (is (= limit (desc/generate! "本文")))
+      (reset! reply " ")
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"empty lesson description"
+                            (desc/generate! "本文"))))))

@@ -6,6 +6,7 @@
    [lingq-lesson.lesson-options :as lesson-options]
    [lingq-lesson.lingq :as lingq]
    [lingq-lesson.openai.article-classifier :as openai-article-classifier]
+   [lingq-lesson.openai.description :as desc]
    [lingq-lesson.openai.text-to-speech :as tts]
    [lingq-lesson.parser :as parser]
    [lingq-lesson.typesafe.article-classifier :as typesafe-article-classifier]))
@@ -96,8 +97,9 @@
                            "typesafe" (typesafe-article-classifier/article-text->classification! text)
                            "openai" (openai-article-classifier/article-text->classification! text)))
         difficulty (or (lesson-options/choice->difficulty (:jlpt-level opts)) (lesson-options/choice->difficulty (:jlpt-level classification)))
-        category (or (:category opts) (:category classification))]
-    (lesson-options/print-assessment! (:title article) category difficulty)
+        category (or (:category opts) (:category classification))
+        description (desc/resolve-description! (:description article) text (:dry-run opts))]
+    (lesson-options/print-assessment! title description category difficulty)
     (when-not (:dry-run opts)
       (let [course-id (or (:course-id opts)
                           (lesson-options/resolve-course-id
@@ -105,7 +107,7 @@
                            (:results (lingq/get-my-collections "ja"))))
             audio (lesson/create-audio! (str title "\n\n" text)
                                         {:title title :category category :voice (:voice opts)})
-            lesson (build-lesson article
+            lesson (build-lesson (assoc article :description description)
                                  source-url
                                  audio
                                  difficulty

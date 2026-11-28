@@ -1,17 +1,23 @@
 (ns lingq-lesson.core-test
   (:require [babashka.cli :as cli]
             [babashka.fs :as fs]
-            [clojure.test :refer [deftest is testing]]
+            [clojure.test :refer [deftest is testing use-fixtures]]
             [clojure.string :as str]
             [lingq-lesson.url-cmd :as url]
             [lingq-lesson.lesson :as lesson]
             [lingq-lesson.lesson-options :as lesson-options]
             [lingq-lesson.core :as core]
             [lingq-lesson.parser :as parser]
+            [lingq-lesson.openai.description :as desc]
             [lingq-lesson.openai.article-classifier :as openai]
             [lingq-lesson.typesafe.article-classifier :as typesafe]
             [lingq-lesson.openai.text-to-speech :as tts]
             [lingq-lesson.lingq :as lingq]))
+
+(use-fixtures :each
+  (fn [run-test]
+    (with-redefs [desc/generate! (constantly "湖の朝の風景。")]
+      (run-test))))
 
 (deftest classifier-dispatch-category-and-overrides
   (doseq [provider ["openai" "typesafe"]
@@ -333,3 +339,25 @@
           (is (str/includes? output "Category: culture"))
           (is (str/includes? output "JLPT Level: N3"))
           (is (str/includes? output "Lingq Level: 3")))))))
+
+(deftest description-preview-and-import
+  (fs/with-temp-dir [dir {}]
+    (spit (str (fs/path dir "article.md")) "本文")
+    (doseq [[command source] [["url" "https://example.com/article"] ["folder" (str dir)]]
+            supplied [nil "朝の散歩"]
+            dry-run? [true false]]
+      (testing (pr-str [command supplied dry-run?])
+        (let [inputs (atom [])
+              uploads (atom [])
+              expected (or supplied (if dry-run? "Will be generated on import" "生成した説明"))
+              args (cond-> [command source "--category" "culture" "--jlpt-level" "N3" "--course-id" "123"]
+                     (and supplied (= command "folder")) (into ["--description" supplied])
+                     dry-run? (conj "--dry-run"))]
+          (with-redefs [parser/parse-article (constantly {:title "記事" :text "本文" :description supplied})
+                        desc/generate! (fn [text] (swap! inputs conj text) "生成した説明")
+                        tts/text-to-speech! (constantly :audio)
+                        lingq/create-lesson (fn [lesson] (swap! uploads conj (:description lesson)))]
+            (let [output (with-out-str (apply core/-main args))]
+              (is (some #{(str "Description: " expected)} (str/split-lines output)))
+              (is (= (if (or supplied dry-run?) [] ["本文"]) @inputs))
+              (is (= (if dry-run? [] [expected]) @uploads)))))))))

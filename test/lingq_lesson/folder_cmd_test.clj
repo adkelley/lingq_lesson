@@ -4,12 +4,14 @@
             [clojure.test :refer [deftest is use-fixtures]]
             [lingq-lesson.folder-cmd :as folder]
             [lingq-lesson.lingq :as lingq]
+            [lingq-lesson.openai.description :as desc]
             [lingq-lesson.openai.article-classifier :as openai]
             [lingq-lesson.openai.text-to-speech :as tts]))
 
 (use-fixtures :each
   (fn [run-test]
-    (with-redefs [openai/article-text->classification!
+    (with-redefs [desc/generate! (constantly "湖の朝の風景。")
+                  openai/article-text->classification!
                   (constantly {:category "culture" :jlpt-level "N3"})
                   lingq/get-my-collections (constantly {:results [{:id 123 :title "Culture"}]})]
       (run-test))))
@@ -83,8 +85,8 @@
       (with-redefs [tts/text-to-speech! (constantly :generated-audio)
                     lingq/create-lesson (fn [lesson] (swap! lessons conj lesson))]
         (folder/folder {:opts {:folder (str dir)}})
-        (is (= [{:text text :audio :generated-audio :status "private"}]
-               (mapv #(select-keys % [:text :audio :status]) @lessons)))))))
+        (is (= [{:text text :audio :generated-audio :status "private" :description "湖の朝の風景。"}]
+               (mapv #(select-keys % [:text :audio :status :description]) @lessons)))))))
 
 (deftest folder-imports-the-local-cover-bytes
   (fs/with-temp-dir [dir {}]
