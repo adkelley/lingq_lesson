@@ -46,7 +46,7 @@
      "grammar, dense or nested sentences, and substantial inference "
      "about arguments, tone, and implicit meaning.")
 
-    :above-n1
+    :ABOVE-N1
     (str
      "Significantly beyond typical N1 reading difficulty: sustained "
      "specialist vocabulary, unusually difficult syntax, or highly "

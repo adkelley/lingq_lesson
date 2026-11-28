@@ -96,6 +96,20 @@
           (recur (inc attempt)))
         response))))
 
+(defn- image-file [image]
+  (when image
+    (with-open [stream (java.io.ByteArrayInputStream. image)]
+      (let [content-type (java.net.URLConnection/guessContentTypeFromStream stream)
+            filename (case content-type
+                       "image/jpeg" "cover.jpg"
+                       "image/png"  "cover.png"
+                       (throw (ex-info "Expected a JPEG or PNG cover image"
+                                       {:content-type content-type})))]
+        {:name "image"
+         :content image
+         :file-name filename
+         :content-type content-type}))))
+
 (defn- multipart-parts
   "Builds the import POST body. `tags` and `description` are sent here (verified
   to persist on import — re-GET to see them, the 201 echo omits tags), so the
@@ -108,15 +122,15 @@
             :content-type "text/plain; charset=UTF-8"}
            {:name "filename" :content "article.txt"}
            {:name "status" :content status}
-           {:name "image"
-            :content image
-            :file-name "cover.jpg"
-            :content-type "image/jpeg"}
            {:name "level" :content (str level)}
            {:name "tags" :content (str/join "," tags)}
-           {:name "description" :content description}
-           {:name "originalUrl" :content original-url}
            {:name "save" :content "true"}]
+    description
+    (conj {:name "description" :content description})
+    original-url
+    (conj {:name "originalUrl" :content original-url})
+    image
+    (conj (image-file image))
     course-id
     (conj {:name "collection"
            :content (str course-id)})))

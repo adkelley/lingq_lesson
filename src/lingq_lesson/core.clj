@@ -3,6 +3,7 @@
    [babashka.deps :as deps]
    [lingq-lesson.courses-cmd :as courses-cmd]
    [lingq-lesson.delete-cmd :as delete-cmd]
+   [lingq-lesson.folder-cmd :as folder-cmd]
    [lingq-lesson.lessons-cmd :as lessons-cmd]
    [lingq-lesson.merge-cmd :as merge-cmd]
    [lingq-lesson.patch-cmd :as patch-cmd]
@@ -67,7 +68,13 @@
     :fn url-cmd/url
     :doc url-cmd/url-doc
     :args->opts [:url]
-    :spec url-cmd/url-spec}])
+    :spec url-cmd/url-spec}
+
+   {:cmds ["folder"]
+    :fn folder-cmd/folder
+    :doc folder-cmd/folder-doc
+    :args->opts [:folder]
+    :spec folder-cmd/folder-spec}])
 
 (defn- print-error!
   [{:keys [msg]}]

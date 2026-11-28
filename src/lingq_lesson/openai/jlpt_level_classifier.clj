@@ -51,7 +51,7 @@
                "grammar, dense or nested sentences, and substantial inference "
                "about arguments, tone, and implicit meaning.")}
 
-             {:value "above-n1"
+             {:value "ABOVE-N1"
               :description
               (str
                "Significantly beyond typical N1 reading difficulty: sustained "

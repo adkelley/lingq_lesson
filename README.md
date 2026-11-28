@@ -1,8 +1,8 @@
 # LingQ Lesson
 
-Create a private Japanese LingQ lesson from an article URL.
+Create a private Japanese LingQ lesson from an article URL or a local transcript folder.
 
-The app fetches article content with Defuddle, extracts readable lesson text,
+For URL imports, the app fetches article content with Defuddle, extracts readable lesson text,
 downloads the article image, classifies its subject category and estimates JLPT
 reading difficulty with TypeSafe or OpenAI, maps that estimate to a LingQ lesson
 level, generates OpenAI text-to-speech audio, and posts a private Japanese lesson
@@ -15,7 +15,7 @@ imported into LingQ using `ja`, and difficulty is estimated with the Japanese
 JLPT rubric. French and other languages are not supported; a manual level
 override does not change the lesson language.
 
-Before downloading the cover or calling a classifier, the app checks Defuddle's
+For URL imports, before downloading the cover or calling a classifier, the app checks Defuddle's
 language metadata. Explicit non-Japanese language tags are rejected, including
 in dry runs. Japanese tags such as `ja` and `ja-JP` are accepted. Missing or blank
 metadata is allowed: this is a metadata guard, not automatic language detection,
@@ -48,7 +48,7 @@ URLs are shown as blank, and an empty result prints `No lessons found.`
 The command follows LingQ's pagination links until all pages have been fetched,
 then displays the combined lesson list.
 
-URL imports automatically select a Japanese course using the effective article
+URL and folder imports automatically select a Japanese course using the effective article
 category, including any `--category` override. Course titles are matched without
 regard to capitalization: `culture` matches `Culture`. The compound categories
 `science-technology` and `education-careers` match `Science & Technology` and
@@ -80,6 +80,40 @@ Create a lesson from an article URL:
 ```sh
 bb lingq url https://example.com/article
 ```
+
+### Import from a folder
+
+Put one nonblank UTF-8 Japanese transcript (`.md` or `.txt`) directly in the
+folder. Its filename supplies the lesson title, so `湖の朝.md` becomes `湖の朝`.
+Use text that is ready to read aloud. Narration starts with the title, then a
+blank line, then the transcript with its paragraph breaks intact.
+
+You can include one cover image (`.jpg`, `.jpeg`, or `.png`). Extensions are
+case-insensitive. Omit the image to let LingQ supply the cover.
+
+```text
+morning-walk/
+  湖の朝.md
+  cover.jpg
+```
+
+Preview the title, category, and difficulty before uploading. This example
+supplies both assessment values, so it runs locally and skips classification.
+
+```sh
+bb lingq folder ./morning-walk --dry-run --category culture --jlpt-level n3
+```
+
+To create the lesson with automatic assessment and a description of your choice, run
+
+```sh
+bb lingq folder ./morning-walk --description "朝の湖を歩いた記録。"
+```
+
+The description is optional. Folder imports also accept `--classifier`,
+`--course-id`, and `--voice`. Run `bb lingq folder --help` for the full list.
+
+### Manage courses and lessons
 
 Merge two Japanese courses by moving all lessons from the first course into the
 second:
@@ -164,8 +198,8 @@ bb lingq url https://example.com/article --dry-run --classifier typesafe
 
 `--classifier` selects `typesafe` or `openai` (the default). Both assess article
 category and Japanese reading difficulty. `--category` overrides the selected
-category; `--lingq-level` overrides the resulting lesson level (1–6). These
-options override results; the combined classification request still runs.
+category, and `--jlpt-level` sets the difficulty. Supplying both skips the
+classification request for URL and folder imports.
 
 Dry runs print title, category, and difficulty without downloading the cover,
 looking up courses, generating audio, or uploading to LingQ.
@@ -203,6 +237,7 @@ Print general or command-specific help:
 ```sh
 bb lingq --help
 bb lingq url --help
+bb lingq folder --help
 bb lingq delete --help
 bb lingq delete course --help
 bb lingq delete lesson --help
@@ -215,14 +250,14 @@ bb lingq lessons --help
 
 ## Requirements
 
-Install Babashka and the Clojure CLI, then install Node dependencies:
+Install Babashka and the Clojure CLI. For URL imports, also install Node.js
+and the Defuddle dependency:
 
 ```sh
 npm install
 ```
 
-The app shells out to the Defuddle CLI through `npx`, so the `defuddle`
-dependency in `package.json` must be installed.
+URL imports invoke Defuddle through `npx`. Folder imports read local files directly.
 
 Set API keys in the environment:
 
@@ -239,10 +274,7 @@ Dry runs do not require `LINGQ_API_KEY`. TypeSafe classification requires
 ## What It Does
 
 ```text
-article URL
-  |
-  v
-Defuddle article parse
+URL via Defuddle or local folder via transcript reader
   |
   v
 canonical article map
@@ -273,12 +305,11 @@ The created lesson includes:
 
 - title
 - cleaned article text
-- cover image
+- cover image when supplied
 - OpenAI-generated audio
 - timestamps that synchronize lesson text with the audio
-- description
-- source-derived tags
-- original URL
+- description when supplied
+- source-derived tags and original URL when available
 - estimated or explicitly selected LingQ level
 
 LingQ tokenizes imported lessons asynchronously, so the app waits for the lesson
@@ -308,14 +339,9 @@ N1 -> 5
 Above N1 -> 6
 ```
 
-Classification completes before audio generation. When `--lingq-level` is
-omitted, the classified level is used for the lesson. When supplied, the integer
-(1–6) overrides that result; the combined classification request still runs.
-Likewise, `--category` overrides the category result without skipping the request.
-
-Dry runs display the effective category and LingQ level. They also display the
-estimated JLPT level when difficulty has not been manually overridden. Model
-estimates are approximate and can differ between providers.
+Use `--jlpt-level` with `N5`, `N4`, `N3`, `N2`, `N1`, or `above-n1`.
+Dry runs display the effective category, JLPT level and corresponding LingQ
+level. Model estimates are approximate and can differ between providers.
 
 ## Tasks
 
@@ -371,6 +397,9 @@ clojure -M:fmt check src test scripts
 ```text
 src/lingq_lesson/core.clj                       CLI entrypoint and dispatch
 src/lingq_lesson/url_cmd.clj                    URL options and orchestration
+src/lingq_lesson/folder_cmd.clj                 Local transcript and cover import
+src/lingq_lesson/lesson.clj                     Shared narration and voice selection
+src/lingq_lesson/lesson_options.clj             Course selection, JLPT mapping and assessment output
 src/lingq_lesson/courses_cmd.clj                Course listing
 src/lingq_lesson/delete_cmd.clj                 Course deletion options and dispatch
 src/lingq_lesson/patch_cmd.clj                  Update lessons and courses
@@ -398,7 +427,7 @@ test/                                         Regression tests
 
 - language: Japanese (`ja`) for LingQ API calls
 - status: `private`
-- level: estimated from article text unless `--lingq-level` (1–6) is supplied
+- level: estimated from article text unless `--jlpt-level` is supplied
 - tags: extracted from article metadata
 - voice: selected from the effective category unless `--voice` is provided; fallback `alloy`
 - category: classified by the selected provider unless overridden by `--category`
@@ -428,6 +457,7 @@ the app task:
 
 ```sh
 bb lingq url <article-url>
+bb lingq folder <folder-path>
 ```
 
 ## License

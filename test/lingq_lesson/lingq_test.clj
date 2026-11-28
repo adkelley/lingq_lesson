@@ -79,7 +79,6 @@
   (let [multipart (#'lingq/multipart-parts {:title "Title"
                                             :text "Text"
                                             :status "private"
-                                            :image "image-bytes"
                                             :level 3
                                             :tags ["news"]
                                             :description "Description"
@@ -125,7 +124,6 @@
                    {:title "Title"
                     :text "Text"
                     :status "private"
-                    :image "image-bytes"
                     :level 3
                     :tags ["news"]
                     :description "Description"
@@ -139,7 +137,6 @@
                    {:title "Title"
                     :text "Text"
                     :status "private"
-                    :image "image-bytes"
                     :level 3
                     :tags ["news"]
                     :description "Description"
@@ -214,3 +211,29 @@
             (is (= "[REDACTED]"
                    (get-in (ex-data e) [:response :opts :headers "authorization"])))
             (is (not (.contains (pr-str (ex-data e)) "test-key")))))))))
+
+(deftest multipart-labels-a-png-cover-as-png
+  (let [png (.decode (java.util.Base64/getDecoder)
+                     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=")
+        parts (#'lingq/multipart-parts {:text "本文" :image png})
+        image-part (first (filter #(= "image" (:name %)) parts))]
+    (is (= "image/png" (:content-type image-part)))
+    (is (re-find #"(?i)\.png$" (:file-name image-part)))))
+
+(deftest multipart-without-a-cover-contains-only-named-parts
+  (let [parts (#'lingq/multipart-parts {:text "本文"})]
+    (is (every? :name parts))
+    (is (not-any? #(= "image" (:name %)) parts))))
+
+(deftest multipart-omits-original-url-for-a-local-article
+  (let [parts (#'lingq/multipart-parts {:title "湖の朝" :text "朝の散歩です。"
+                                        :status "private" :level 3})]
+    (is (not-any? #(= "originalUrl" (:name %)) parts))))
+
+(deftest multipart-includes-description-only-when-supplied
+  (let [lesson {:title "湖の朝" :text "朝の散歩です。" :status "private" :level 3}
+        description "湖のほとりで見た朝の風景"]
+    (is (not-any? #(= "description" (:name %)) (#'lingq/multipart-parts lesson)))
+    (is (= description
+           (part-content (#'lingq/multipart-parts (assoc lesson :description description))
+                         "description")))))

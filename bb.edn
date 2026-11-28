@@ -12,5 +12,7 @@
             :depends []}
   rebel    {:doc "Run REPL with rebel readline"
             :task (shell "clojure -M:rebel")}
+  lint     {:doc "Run clj-kondo linter"
+            :task (shell "clj-kondo --lint src test scripts")}
   fmt      {:doc "Format Clojure files with cljfmt"
             :task (shell "clojure -M:fmt fix src test scripts")}}}
