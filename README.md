@@ -89,7 +89,8 @@ Use text that is ready to read aloud. Narration starts with the title, then a
 blank line, then the transcript with its paragraph breaks intact.
 
 You can include one cover image (`.jpg`, `.jpeg`, or `.png`). Extensions are
-case-insensitive. Omit the image to let LingQ supply the cover.
+case-insensitive. Without an image, LingQ supplies the cover unless you pass
+`--generate-image`.
 
 ```text
 morning-walk/
@@ -112,6 +113,20 @@ bb lingq folder ./morning-walk --description "朝の湖を歩いた記録。"
 
 Folder imports generate a Japanese description from the transcript unless you supply one. Descriptions are limited to 200 characters. URL imports keep an existing article description within that limit and generate one when it is missing or too long. Dry runs skip generation. Folder imports also accept `--classifier`,
 `--course-id`, and `--voice`. Run `bb lingq folder --help` for the full list.
+
+To generate a cover image for a folder that has none, run
+
+```sh
+bb lingq folder ./morning-walk --generate-image
+```
+
+The app sends the first 4,000 characters of the transcript to OpenAI and requests
+a 1024x1024 PNG with `gpt-image-2.6-flare` at medium quality. It saves the image
+in the folder as `<title>.png` (for example, `湖の朝.png`) and uses it as the
+lesson cover. Later imports of the same folder reuse the saved file; delete it to
+generate a new one. If the folder already has a cover image, that image is used
+and nothing is generated. Dry runs never generate images. Image generation is a
+paid OpenAI request and is available only for folder imports.
 
 ### Manage courses and lessons
 
@@ -268,8 +283,8 @@ export TYPESAFE_API_KEY=...
 ```
 
 Dry runs do not require `LINGQ_API_KEY`. TypeSafe classification requires
-`TYPESAFE_API_KEY`; OpenAI classification and audio generation require
-`OPENAI_API_KEY`.
+`TYPESAFE_API_KEY`; OpenAI classification, audio generation, and image generation
+require `OPENAI_API_KEY`.
 
 ## What It Does
 
@@ -289,6 +304,9 @@ Apply category and difficulty overrides
 Resolve course from category or explicit course ID (skipped for dry runs)
   |
   v
+OpenAI cover image (folder imports with --generate-image and no cover)
+  |
+  v
 OpenAI text-to-speech (skipped for dry runs)
   |
   v
@@ -305,7 +323,7 @@ The created lesson includes:
 
 - title
 - cleaned article text
-- cover image when supplied
+- cover image when supplied or generated
 - OpenAI-generated audio
 - timestamps that synchronize lesson text with the audio
 - description when supplied
@@ -395,32 +413,34 @@ clojure -M:fmt check src test scripts
 ## Code Layout
 
 ```text
-src/lingq_lesson/core.clj                       CLI entrypoint and dispatch
-src/lingq_lesson/url_cmd.clj                    URL options and orchestration
-src/lingq_lesson/folder_cmd.clj                 Local transcript and cover import
-src/lingq_lesson/lesson.clj                     Shared narration and voice selection
-src/lingq_lesson/lesson_options.clj             Course selection, JLPT mapping and assessment output
-src/lingq_lesson/courses_cmd.clj                Course listing
-src/lingq_lesson/delete_cmd.clj                 Course deletion options and dispatch
-src/lingq_lesson/patch_cmd.clj                  Update lessons and courses
-src/lingq_lesson/lessons_cmd.clj                Course lesson listing and title formatting
-src/lingq_lesson/merge_cmd.clj                  Course merge options and dispatch
-src/lingq_lesson/parser.clj                     Defuddle, text cleanup, images
-src/lingq_lesson/api.clj                        JSON, HTTP errors, header redaction
-src/lingq_lesson/openai.clj                     Shared OpenAI configuration
-src/lingq_lesson/openai/audio.clj               OpenAI text-to-speech client
-src/lingq_lesson/openai/article_classifier.clj  Decisions client and classification
-src/lingq_lesson/openai/category_classifier.clj OpenAI category question
-src/lingq_lesson/openai/difficulty_classifier.clj OpenAI JLPT rubric and mapping
-src/lingq_lesson/typesafe.clj                   TypeSafe System One client
-src/lingq_lesson/typesafe/article_classifier.clj TypeSafe classification
-src/lingq_lesson/typesafe/category_classifier.clj TypeSafe category question
-src/lingq_lesson/typesafe/difficulty_classifier.clj TypeSafe JLPT rubric and mapping
-src/lingq_lesson/audio_instructions.clj         Category narration instructions
-src/lingq_lesson/lingq.clj                      Import, polling, audio attachment, timestamps
-scripts/test_runner.clj                        Babashka test runner
-test/                                         Regression tests
-.github/workflows/ci.yml                       GitHub Actions CI
+src/lingq_lesson/core.clj                           CLI entrypoint and dispatch
+src/lingq_lesson/url_cmd.clj                        URL options and orchestration
+src/lingq_lesson/folder_cmd.clj                     Folder options and orchestration, transcript and cover
+src/lingq_lesson/lesson.clj                         Shared narration and voice selection
+src/lingq_lesson/lesson_options.clj                 Course selection, JLPT mapping and assessment output
+src/lingq_lesson/courses_cmd.clj                    Course listing
+src/lingq_lesson/lessons_cmd.clj                    Course lesson listing and title formatting
+src/lingq_lesson/merge_cmd.clj                      Course merge options and dispatch
+src/lingq_lesson/patch_cmd.clj                      Lesson and course updates
+src/lingq_lesson/delete_cmd.clj                     Course and lesson deletion
+src/lingq_lesson/parser.clj                         Defuddle, text cleanup, image downloads
+src/lingq_lesson/audio_instructions.clj             Categories and narration instructions
+src/lingq_lesson/api.clj                            JSON, HTTP errors, header redaction
+src/lingq_lesson/openai.clj                         Shared OpenAI configuration and errors
+src/lingq_lesson/openai/article_classifier.clj      OpenAI Decisions client and classification
+src/lingq_lesson/openai/category_classifier.clj     OpenAI category question
+src/lingq_lesson/openai/jlpt_level_classifier.clj   OpenAI JLPT rubric
+src/lingq_lesson/openai/description.clj             OpenAI Japanese descriptions
+src/lingq_lesson/openai/image.clj                   OpenAI cover image generation
+src/lingq_lesson/openai/text_to_speech.clj          OpenAI text-to-speech client
+src/lingq_lesson/typesafe.clj                       Shared TypeSafe configuration and errors
+src/lingq_lesson/typesafe/article_classifier.clj    TypeSafe classification
+src/lingq_lesson/typesafe/category_classifier.clj   TypeSafe category question
+src/lingq_lesson/typesafe/jlpt_level_classifier.clj TypeSafe JLPT rubric
+src/lingq_lesson/lingq.clj                          Import, polling, audio attachment, timestamps
+scripts/test_runner.clj                             Babashka test runner
+test/lingq_lesson/                                  Regression tests
+.github/workflows/ci.yml                            GitHub Actions CI
 ```
 
 ## Current Defaults

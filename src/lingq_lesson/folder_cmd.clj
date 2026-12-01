@@ -8,6 +8,7 @@
    [lingq-lesson.lingq :as lingq]
    [lingq-lesson.openai.article-classifier :as openai-article-classifier]
    [lingq-lesson.openai.description :as desc]
+   [lingq-lesson.openai.image :as image]
    [lingq-lesson.openai.text-to-speech :as tts]
    [lingq-lesson.typesafe.article-classifier :as typesafe-article-classifier]))
 
@@ -76,6 +77,10 @@
                   :require false
                   :default false
                   :validate boolean?}
+   :generate-image  {:desc "Generate a cover image if the folder has none"
+                     :require false
+                     :default false
+                     :validate boolean?}
    :jlpt-level  {:desc "JLPT level (N5-N1, above N1)"
                  :require false
                  :default nil
@@ -86,7 +91,9 @@
                   :validate tts/supported-voice?}})
 
 (def folder-doc
-  "Create a private Japanese LingQ lesson by processing a folder containing an article and an optional cover image.")
+  "Create a private Japanese LingQ lesson from a folder containing a transcript and an optional cover image. With --generate-image, a cover is generated and saved in the folder if it has none.
+
+    <folder> must contain exactly one .md or .txt file and at most one .jpg, .jpeg, or .png file.")
 
 (defn- fail!
   [msg]
@@ -102,9 +109,28 @@
       (catch java.io.IOException e
         (throw (ex-info "Could not read cover image " {:image-path image-path} e))))))
 
+(defn- generate-cover!
+  "Generates a cover image from the text, saves it in the folder and returns its bytes."
+  [folder title text]
+  (println "Generating cover image...")
+  (let [bytes' (image/generate! text)]
+    (try
+      (fs/write-bytes (fs/path folder (str title ".png")) bytes')
+      (catch java.io.IOException e
+        (throw (ex-info "Could not write cover image" {:title title :folder folder} e)))
+      bytes')))
+
+(defn- resolve-cover!
+  "Returns the folder's cover bytes, generating a cover if requested and none exists."
+  [{:keys [folder generate-image]} title text]
+  (or (read-cover-image! folder)
+      (when generate-image
+        (generate-cover! folder title text))))
+
 (defn- create-lesson!
   [{:keys [folder voice course-id jlpt-level category classifier dry-run description]
-    :or {classifier "openai"}}]
+    :or {classifier "openai"}
+    :as opts}]
   (let [{:keys [title text]} (read-article! folder)
         classification (when-not (and category jlpt-level)
                          (case classifier
@@ -119,7 +145,7 @@
                           (lesson-options/resolve-course-id
                            category
                            (:results (lingq/get-my-collections "ja"))))
-            image (read-cover-image! folder)
+            image (resolve-cover! opts title text)
             audio (lesson/create-audio! (str title "\n\n" text)
                                         {:title title :category category :voice voice})]
         (lingq/create-lesson {:title title :text text :image image :audio audio :course-id course-id :status "private" :level (:lingq-level difficulty) :description description})))))
