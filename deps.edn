@@ -5,10 +5,12 @@
         hato/hato {:mvn/version "1.0.0"}
         babashka/process {:mvn/version "0.6.25"}
         cheshire/cheshire {:mvn/version "6.2.0"}}
- :aliases {:test {:extra-paths ["test" "script"]}
+ :aliases {:test {:extra-paths ["test" "scripts"]}
            :fmt {:extra-deps {dev.weavejester/cljfmt {:mvn/version "0.13.1"}}
                  :main-opts ["-m" "cljfmt.main"]}
            :rebel {:extra-deps {com.bhauman/rebel-readline {:mvn/version "0.1.7"}}
                    :exec-fn rebel-readline.tool/repl
                    :exec-args {:key-map :viins}
-                   :main-opts ["-m" "rebel-readline.main"]}}}
+                   :main-opts ["-m" "rebel-readline.main"]}
+           :nrepl {:extra-deps {nrepl/nrepl {:mvn/version "1.8.0"}}
+                   :main-opts ["-m" "nrepl.cmdline"]}}}

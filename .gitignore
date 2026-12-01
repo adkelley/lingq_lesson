@@ -20,9 +20,10 @@ classes/
 *.json
 !package.json
 !package-lock.json
-!docs/commit.md
+!COMMIT.md
 !README.md
 !AGENTS.md
+!LLM_CODE_STYLE.md
 
 # Generated media/artifacts
 *.mp3

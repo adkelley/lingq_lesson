@@ -34,13 +34,15 @@ A concise, high-signal commit message format designed for fast scanning in `git 
 ---
 ## Examples
 
-auth - add GitHub OAuth login
-parser - fix panic on empty input
-cli - improve error messages for invalid flags
-config - change default pull behavior to rebase
-db - refactor query builder into separate module
-docs - fix typos in installation guide
-`
+```
++ cli - add folder imports
+- parser - handle empty article text
+^ openai - improve speech error messages
+! cli - restrict lesson creation to Japanese
+> lingq - extract tokenization polling
+. docs - fix typos in README
+```
+
 ---
 
 ## Scope Guidelines
@@ -50,23 +52,21 @@ Scopes help localize the change. Keep them short and consistent.
 **Common scopes:**
 
 - `cli`
-- `git`
+- `parser`
+- `lingq`
+- `openai`
+- `typesafe`
 - `docs`
 - `config`
-- `parser`
-- `api`
-- `db`
-- `ui`
 - `tests`
 - `deps`
-- `macos`
 
 **Examples:**
 
 ```
-+ git - add support for shallow clone
-- macos - fix path resolution issue
-^ docs - improve rebase explanation
++ lingq - add lesson deletion support
+- parser - remove leftover image links
+^ deps - bump babashka deps
 ```
 
 ---
@@ -77,7 +77,7 @@ Write summaries that are:
 - **Specific** — describe *what* changed, not just “update”
 ### Good
 ```
-+ git - add explanation for detached HEAD
++ cli - add dry runs for URL imports
 ```
 ### Avoid
 ```
@@ -96,42 +96,31 @@ When choosing a symbol:
 - Use `>` if you **restructured code without changing behavior**
 - Use `.` if it's **low-impact maintenance**
 
-## Practical Examples (Git Learning
+## Why This Format
 
-```
-+ gitignore - add .tool-versions to ignored files
-- clone - fix incorrect branch checkout example
-^ docs - improve merge vs rebase explanation
-! config - change default pull strategy to rebase
-> examples - refactor setup walkthrough into sections
-. docs - typo fixes
-```
-
-## 
-
-This system optimizes
+This system optimizes for:
 
 - **Scanability** — quickly understand history at a glance
 - **Signal over noise** — minimal verbosity, maximum meaning
-- **Consistency** — predictable structure across
+- **Consistency** — predictable structure across commits
 
-It is intentionally lightweight compared to systems like Conventional Commits, while still conveying semantic
+It is intentionally lightweight compared to systems like Conventional Commits, while still conveying semantic meaning.
 
 ## Optional
 
-If needed, you can extend
+If needed, you can extend the format:
 
 - Multiple scopes:
-  `^ cli/db - improve
+  `^ cli/lingq - improve upload status messages`
 
 - Breaking-change detail (paired with `!`):
-  `! api - rename Response.content to
+  `! cli - replace article styles with categories`
 
-## Final
+## Final Check
 
-Before
+Before committing:
 
 - [ ] Did I choose the correct symbol?
 - [ ] Is the scope accurate and concise?
 - [ ] Is the summary clear and in present tense?
-- [ ] Would this make sense in `git log
+- [ ] Would this make sense in `git log --oneline`?
