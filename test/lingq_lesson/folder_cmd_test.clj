@@ -6,6 +6,7 @@
             [lingq-lesson.lingq :as lingq]
             [lingq-lesson.openai.description :as desc]
             [lingq-lesson.openai.article-classifier :as openai]
+            [lingq-lesson.openai.image :as image]
             [lingq-lesson.openai.text-to-speech :as tts]))
 
 (use-fixtures :each
@@ -13,7 +14,8 @@
     (with-redefs [desc/generate! (constantly "湖の朝の風景。")
                   openai/article-text->classification!
                   (constantly {:category "culture" :jlpt-level "N3"})
-                  lingq/get-my-collections (constantly {:results [{:id 123 :title "Culture"}]})]
+                  lingq/get-my-collections (constantly {:results [{:id 123 :title "Culture"}]})
+                  image/generate! (fn [_] (throw (ex-info "Unexpected image generation" {})))]
       (run-test))))
 
 (deftest folder-option-requires-an-existing-directory
@@ -191,3 +193,97 @@
       (is (= {:title "Lake" :text "朝の湖です。"}
              (select-keys (folder/read-article! dir) [:title :text]))
           filename))))
+
+(defn- file-names [dir]
+  (set (map fs/file-name (fs/list-dir dir))))
+
+(defn- import-folder!
+  "Imports the folder with mocked services and returns the calls they received."
+  [opts]
+  (let [calls (atom {:generated [] :spoken [] :lessons []})]
+    (with-redefs [image/generate! (fn [text]
+                                    (swap! calls update :generated conj text)
+                                    (.getBytes "generated-cover" "UTF-8"))
+                  tts/text-to-speech! (fn [input _]
+                                        (swap! calls update :spoken conj input)
+                                        :audio)
+                  lingq/create-lesson (fn [lesson]
+                                        (swap! calls update :lessons conj lesson))]
+      (with-out-str (#'folder/create-lesson! opts)))
+    @calls))
+
+(defn- cover-text [calls]
+  (some-> calls :lessons first :image (String. "UTF-8")))
+
+(deftest generate-image-saves-and-imports-a-missing-cover
+  (fs/with-temp-dir [dir {}]
+    (spit (str (fs/path dir "湖の朝.md")) "静かな朝です。" :encoding "UTF-8")
+    (let [calls (import-folder! {:folder (str dir) :generate-image true})]
+      (is (= ["静かな朝です。"] (:generated calls)))
+      (is (= #{"湖の朝.md" "湖の朝.png"} (file-names dir)))
+      (is (= "generated-cover" (slurp (str (fs/path dir "湖の朝.png")))))
+      (is (= "generated-cover" (cover-text calls))))))
+
+(deftest generate-image-reuses-the-saved-cover-on-the-next-import
+  (fs/with-temp-dir [dir {}]
+    (spit (str (fs/path dir "article.md")) "朝の湖です。" :encoding "UTF-8")
+    (let [opts {:folder (str dir) :generate-image true}
+          _ (import-folder! opts)
+          calls (import-folder! opts)]
+      (is (empty? (:generated calls)))
+      (is (= "generated-cover" (cover-text calls))))))
+
+(deftest generate-image-keeps-an-existing-cover
+  (fs/with-temp-dir [dir {}]
+    (spit (str (fs/path dir "article.md")) "朝の湖です。" :encoding "UTF-8")
+    (spit (str (fs/path dir "cover.jpg")) "existing-cover")
+    (let [calls (import-folder! {:folder (str dir) :generate-image true})]
+      (is (empty? (:generated calls)))
+      (is (= #{"article.md" "cover.jpg"} (file-names dir)))
+      (is (= "existing-cover" (cover-text calls))))))
+
+(deftest folder-without-generate-image-imports-no-cover
+  (doseq [opts [{} {:generate-image false}]]
+    (fs/with-temp-dir [dir {}]
+      (spit (str (fs/path dir "article.md")) "朝の湖です。" :encoding "UTF-8")
+      (let [calls (import-folder! (assoc opts :folder (str dir)))]
+        (is (empty? (:generated calls)) (pr-str opts))
+        (is (= #{"article.md"} (file-names dir)) (pr-str opts))
+        (is (= 1 (count (:lessons calls))) (pr-str opts))
+        (is (nil? (cover-text calls)) (pr-str opts))))))
+
+(deftest folder-dry-run-never-generates-an-image
+  (fs/with-temp-dir [dir {}]
+    (spit (str (fs/path dir "article.md")) "朝の湖です。" :encoding "UTF-8")
+    (let [calls (import-folder! {:folder (str dir) :generate-image true :dry-run true})]
+      (is (= {:generated [] :spoken [] :lessons []} calls))
+      (is (= #{"article.md"} (file-names dir))))))
+
+(deftest failed-image-generation-stops-before-speech-and-import
+  (fs/with-temp-dir [dir {}]
+    (spit (str (fs/path dir "article.md")) "朝の湖です。" :encoding "UTF-8")
+    (let [failure (ex-info "OpenAI returned no image data." {})
+          calls (atom [])]
+      (with-redefs [image/generate! (fn [_] (throw failure))
+                    tts/text-to-speech! (fn [_ _] (swap! calls conj :speech))
+                    lingq/create-lesson (fn [_] (swap! calls conj :import))]
+        (let [error (try
+                      (with-out-str
+                        (#'folder/create-lesson! {:folder (str dir) :generate-image true}))
+                      nil
+                      (catch clojure.lang.ExceptionInfo e e))]
+          (is (identical? failure error))
+          (is (empty? @calls))
+          (is (= #{"article.md"} (file-names dir))))))))
+
+(deftest unwritable-cover-reports-its-folder-and-stops-import
+  (fs/with-temp-dir [dir {}]
+    (spit (str (fs/path dir "article.md")) "朝の湖です。" :encoding "UTF-8")
+    (let [failure (java.io.IOException. "Permission denied")
+          error (with-redefs [fs/write-bytes (fn [& _] (throw failure))]
+                  (try
+                    (import-folder! {:folder (str dir) :generate-image true})
+                    nil
+                    (catch clojure.lang.ExceptionInfo e e)))]
+      (is (= {:title "article" :folder (str dir)} (ex-data error)))
+      (is (identical? failure (ex-cause error))))))

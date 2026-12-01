@@ -14,7 +14,8 @@
    [lingq-lesson.lingq-test]
    [lingq-lesson.openai-test]
    [lingq-lesson.parser-test]
-   [lingq-lesson.category-classifier-test]))
+   [lingq-lesson.category-classifier-test]
+   [lingq-lesson.image-test]))
 
 (defn run []
   (let [{:keys [fail error]} (test/run-tests 'lingq-lesson.audio-instructions-test
@@ -30,6 +31,7 @@
                                              'lingq-lesson.lingq-test
                                              'lingq-lesson.openai-test
                                              'lingq-lesson.parser-test
-                                             'lingq-lesson.category-classifier-test)]
+                                             'lingq-lesson.category-classifier-test
+                                             'lingq-lesson.image-test)]
     (when (pos? (+ fail error))
       (System/exit 1))))

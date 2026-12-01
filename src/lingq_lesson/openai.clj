@@ -4,6 +4,7 @@
 (defn api-key [] (System/getenv "OPENAI_API_KEY"))
 (def speech-url "https://api.openai.com/v1/audio/speech")
 (def responses-url "https://api.openai.com/v1/responses")
+(def images-url "https://api.openai.com/v1/images/generations")
 
 (defn require-api-key []
   (when (string/blank? (api-key))

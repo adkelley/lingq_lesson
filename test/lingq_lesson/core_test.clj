@@ -225,6 +225,16 @@
                                {:error-fn (fn [error] (throw (ex-info "CLI parsing failed" error)))})]
       (is (= path (:folder parsed))))))
 
+(deftest folder-command-parses-the-generate-image-flag
+  (fs/with-temp-dir [dir {}]
+    (let [entry (first (filter #(= ["folder"] (:cmds %)) @#'core/dispatch-table))
+          parse (fn [& flags]
+                  (cli/dispatch [(assoc entry :fn :opts)]
+                                (into ["folder" (str dir)] flags)
+                                @#'core/dispatch-options))]
+      (is (false? (:generate-image (parse))))
+      (is (true? (:generate-image (parse "--generate-image")))))))
+
 (deftest folder-command-requires-a-path
   (let [entry (first (filter #(= ["folder"] (:cmds %)) @#'core/dispatch-table))
         error (try
