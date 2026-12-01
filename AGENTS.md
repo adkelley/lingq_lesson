@@ -4,10 +4,11 @@
 LingQ Lesson is a Clojure/Babashka CLI that creates private Japanese lessons in
 LingQ from article URLs or local folders. URL imports use Defuddle to extract
 readable text and article metadata and download a cover image. Folder imports
-read a local transcript and optional cover image. Both classify the article's
-category and estimate JLPT difficulty with OpenAI or TypeSafe, generate Japanese
-descriptions and text-to-speech audio with OpenAI, and import the lesson into
-LingQ. Users can choose a course and classifier and override category, voice,
+read a local transcript and optional cover image; with `--generate-image`, they
+generate a missing cover with OpenAI and save it in the folder. Both classify the
+article's category and estimate JLPT difficulty with OpenAI or TypeSafe, generate
+Japanese descriptions and text-to-speech audio with OpenAI, and import the lesson
+into LingQ. Users can choose a course and classifier and override category, voice,
 difficulty, and description. The CLI also lists, merges, patches, and deletes
 courses and lessons. See README.md for usage and the JLPT-to-LingQ level mapping.
 
@@ -28,7 +29,7 @@ All source files are under `src/lingq_lesson/`.
 - `lesson.clj`: voice selection and audio creation.
 - `lesson_options.clj`: shared option values, difficulty mapping, and course selection.
 - `parser.clj`: Defuddle integration, text cleanup, metadata, and image downloads.
-- `openai/`: article, category, and JLPT classification, description generation, and text-to-speech.
+- `openai/`: article, category, and JLPT classification, description generation, cover image generation, and text-to-speech.
 - `typesafe/`: alternative article, category, and JLPT classification.
 - `audio_instructions.clj`: categories and their narration instructions.
 - `api.clj`: shared JSON, request header, and error handling helpers.
