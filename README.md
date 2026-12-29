@@ -265,7 +265,8 @@ bb lingq lessons --help
 
 ## Requirements
 
-Install Babashka and the Clojure CLI. For URL imports, also install Node.js
+Install Babashka, the Clojure CLI, and FFmpeg, which joins and encodes the lesson
+audio (`brew install ffmpeg` on macOS). For URL imports, also install Node.js
 and the Defuddle dependency:
 
 ```sh
@@ -425,6 +426,7 @@ src/lingq_lesson/patch_cmd.clj                      Lesson and course updates
 src/lingq_lesson/delete_cmd.clj                     Course and lesson deletion
 src/lingq_lesson/parser.clj                         Defuddle, text cleanup, image downloads
 src/lingq_lesson/audio_instructions.clj             Categories and narration instructions
+src/lingq_lesson/audio.clj                          PCM joining and MP3 encoding with FFmpeg
 src/lingq_lesson/api.clj                            JSON, HTTP errors, header redaction
 src/lingq_lesson/openai.clj                         Shared OpenAI configuration and errors
 src/lingq_lesson/openai/article_classifier.clj      OpenAI Decisions client and classification
@@ -452,7 +454,7 @@ test/lingq_lesson/                                  Regression tests
 - voice: selected from the effective category unless `--voice` is provided; fallback `alloy`
 - category: classified by the selected provider unless overridden by `--category`
 - course: selected from the effective category unless `--course-id` is provided; fallback `Quick Imports`
-- TTS model: `gpt-4o-mini-tts`
+- TTS model: `gpt-4o-mini-tts`, narrating up to 300 characters per request
 - classifier: `openai` using `gpt-6-luna`
 - alternate classifier: `typesafe` using `jev-latest`
 

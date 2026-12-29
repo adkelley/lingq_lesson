@@ -31,6 +31,7 @@ All source files are under `src/lingq_lesson/`.
 - `parser.clj`: Defuddle integration, text cleanup, metadata, and image downloads.
 - `openai/`: article, category, and JLPT classification, description generation, cover image generation, and text-to-speech.
 - `typesafe/`: alternative article, category, and JLPT classification.
+- `audio.clj`: PCM joining and MP3 encoding with FFmpeg.
 - `audio_instructions.clj`: categories and their narration instructions.
 - `api.clj`: shared JSON, request header, and error handling helpers.
 - `openai.clj` and `typesafe.clj`: provider endpoints, API keys, and error messages.
@@ -64,6 +65,7 @@ Read `LLM_CODE_STYLE.md` before writing or reviewing code.
 - CLI parsing: `babashka.cli`
 - Filesystem operations: `babashka.fs`
 - Shell commands: `babashka.process`
+- Audio joining and MP3 encoding: `ffmpeg`, which must be on the PATH
 - Article extraction: Node's `defuddle` CLI, invoked through `npx`
 
 ## Editing Guidance
