@@ -1,0 +1,20 @@
+[
+  {
+    "label": "nREPL: start server",
+    "command": "bb nrepl-server localhost:0",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "nREPL: eval selection",
+    "command": "./.zed/nrepl-eval.bb",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "no_focus",
+    "show_command": false,
+    "show_summary": false
+  }
+]

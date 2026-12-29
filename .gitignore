@@ -4,6 +4,7 @@ node_modules/
 # Clojure / Babashka
 .cpcache/
 .nrepl-port
+.zed/.nrepl-session
 .rebel_readline_history
 
 # clj-kondo / editor caches
@@ -20,6 +21,7 @@ classes/
 *.json
 !package.json
 !package-lock.json
+!.zed/tasks.json
 !COMMIT.md
 !README.md
 !AGENTS.md
