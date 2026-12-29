@@ -2,14 +2,13 @@
   (:require
    [babashka.fs :as fs]
    [clojure.string :as str]
-   [lingq-lesson.audio-instructions :as audio-instructions]
+   [lingq-lesson.azure.text-to-speech :as tts]
    [lingq-lesson.lesson :as lesson]
    [lingq-lesson.lesson-options :as lesson-options]
    [lingq-lesson.lingq :as lingq]
    [lingq-lesson.openai.article-classifier :as openai-article-classifier]
    [lingq-lesson.openai.description :as desc]
    [lingq-lesson.openai.image :as image]
-   [lingq-lesson.openai.text-to-speech :as tts]
    [lingq-lesson.typesafe.article-classifier :as typesafe-article-classifier]))
 
 (defn find-cover-image!
@@ -58,9 +57,9 @@
             :require true
             :no-doc true
             :validate fs/directory?}
-   :category        {:desc (str "Article subject category " (lesson-options/supported-values-desc audio-instructions/supported-categories))
+   :category        {:desc (str "Article subject category " (lesson-options/supported-values-desc lesson-options/supported-categories))
                      :require false
-                     :validate audio-instructions/supported-category?}
+                     :validate lesson-options/supported-category?}
    :classifier  {:desc "Article classifier to use (typesafe, openai)"
                  :require false
                  :default "openai"

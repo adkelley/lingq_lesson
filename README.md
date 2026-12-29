@@ -5,7 +5,7 @@ Create a private Japanese LingQ lesson from an article URL or a local transcript
 For URL imports, the app fetches article content with Defuddle, extracts readable lesson text,
 downloads the article image, classifies its subject category and estimates JLPT
 reading difficulty with TypeSafe or OpenAI, maps that estimate to a LingQ lesson
-level, generates OpenAI text-to-speech audio, and posts a private Japanese lesson
+level, generates Azure text-to-speech audio, and posts a private Japanese lesson
 to LingQ with timestamps that synchronize the text and audio.
 
 ## Language support
@@ -223,24 +223,23 @@ Categories follow [Yomiuri's Shinbun's](https://www.yomiuri.co.jp) broad subject
 
 Category | Subject | Default voice
 --- | --- | ---
-`society` | Crime, courts, accidents, social issues | `alloy`
-`politics` | Government, elections, policy | `onyx`
-`business` | Economy, companies, markets | `onyx`
-`sports` | Athletic competition | `echo`
-`international` | Foreign affairs and overseas developments | `alloy`
-`regional` | Local communities and regional affairs | `alloy`
-`science-technology` | Science, space, IT, engineering | `alloy`
-`culture` | Entertainment, arts, books, heritage | `nova`
-`lifestyle` | Food, travel, relationships, everyday living | `nova`
-`education-careers` | Education, admissions, job hunting | `alloy`
-`health` | Medicine, healthcare, wellbeing | `alloy`
-`weather` | Weather and forecasts | `alloy`
-`other` | Content outside these categories | `alloy`
+`society` | Crime, courts, accidents, social issues | `nanami`
+`politics` | Government, elections, policy | `masaru`
+`business` | Economy, companies, markets | `masaru`
+`sports` | Athletic competition | `masaru`
+`international` | Foreign affairs and overseas developments | `nanami`
+`regional` | Local communities and regional affairs | `nanami`
+`science-technology` | Science, space, IT, engineering | `nanami`
+`culture` | Entertainment, arts, books, heritage | `nanami`
+`lifestyle` | Food, travel, relationships, everyday living | `nanami`
+`education-careers` | Education, admissions, job hunting | `nanami`
+`health` | Medicine, healthcare, wellbeing | `nanami`
+`weather` | Weather and forecasts | `nanami`
+`other` | Content outside these categories | `nanami`
 
 Classification prefers a specific subject over geography when the subject is
-central. Categories determine the destination course, narration instructions,
-and default voices.
-Use `--voice` to override the voice (`alloy`, `echo`, `nova`, `onyx`, or `shimmer`).
+central. Categories determine the destination course and default voice.
+Use `--voice` to override the voice (`masaru` or `nanami`).
 The former article `--style` / `--vibe` options are replaced by `--category`.
 
 Other options include `--image <url>` for the cover and `--course-id <id>`
@@ -281,11 +280,14 @@ Set API keys in the environment:
 export OPENAI_API_KEY=...
 export LINGQ_API_KEY=...
 export TYPESAFE_API_KEY=...
+export AZURE_SPEECH_KEY=...
+export AZURE_SPEECH_REGION=westus2
 ```
 
 Dry runs do not require `LINGQ_API_KEY`. TypeSafe classification requires
-`TYPESAFE_API_KEY`; OpenAI classification, audio generation, and image generation
-require `OPENAI_API_KEY`.
+`TYPESAFE_API_KEY`; OpenAI classification, generated descriptions, and image
+generation require `OPENAI_API_KEY`. Audio generation requires `AZURE_SPEECH_KEY`
+and `AZURE_SPEECH_REGION`, the key and region of an Azure Speech resource.
 
 ## What It Does
 
@@ -308,7 +310,7 @@ Resolve course from category or explicit course ID (skipped for dry runs)
 OpenAI cover image (folder imports with --generate-image and no cover)
   |
   v
-OpenAI text-to-speech (skipped for dry runs)
+Azure text-to-speech (skipped for dry runs)
   |
   v
 LingQ lesson import
@@ -325,7 +327,8 @@ The created lesson includes:
 - title
 - cleaned article text
 - cover image when supplied or generated
-- OpenAI-generated audio
+- Azure-generated audio. Hiragana readings after kanji, such as 鞭（むち）, stay in
+  the lesson text but are left out of the narration so they aren't read twice
 - timestamps that synchronize lesson text with the audio
 - description when supplied
 - source-derived tags and original URL when available
@@ -418,14 +421,14 @@ src/lingq_lesson/core.clj                           CLI entrypoint and dispatch
 src/lingq_lesson/url_cmd.clj                        URL options and orchestration
 src/lingq_lesson/folder_cmd.clj                     Folder options and orchestration, transcript and cover
 src/lingq_lesson/lesson.clj                         Shared narration and voice selection
-src/lingq_lesson/lesson_options.clj                 Course selection, JLPT mapping and assessment output
+src/lingq_lesson/lesson_options.clj                 Categories, course selection, JLPT mapping and assessment output
 src/lingq_lesson/courses_cmd.clj                    Course listing
 src/lingq_lesson/lessons_cmd.clj                    Course lesson listing and title formatting
 src/lingq_lesson/merge_cmd.clj                      Course merge options and dispatch
 src/lingq_lesson/patch_cmd.clj                      Lesson and course updates
 src/lingq_lesson/delete_cmd.clj                     Course and lesson deletion
 src/lingq_lesson/parser.clj                         Defuddle, text cleanup, image downloads
-src/lingq_lesson/audio_instructions.clj             Categories and narration instructions
+src/lingq_lesson/narration.clj                      Text preparation and chunking for narration
 src/lingq_lesson/audio.clj                          PCM joining and MP3 encoding with FFmpeg
 src/lingq_lesson/api.clj                            JSON, HTTP errors, header redaction
 src/lingq_lesson/openai.clj                         Shared OpenAI configuration and errors
@@ -434,7 +437,8 @@ src/lingq_lesson/openai/category_classifier.clj     OpenAI category question
 src/lingq_lesson/openai/jlpt_level_classifier.clj   OpenAI JLPT rubric
 src/lingq_lesson/openai/description.clj             OpenAI Japanese descriptions
 src/lingq_lesson/openai/image.clj                   OpenAI cover image generation
-src/lingq_lesson/openai/text_to_speech.clj          OpenAI text-to-speech client
+src/lingq_lesson/azure.clj                          Azure Speech configuration and errors
+src/lingq_lesson/azure/text_to_speech.clj           Azure text-to-speech client and voices
 src/lingq_lesson/typesafe.clj                       Shared TypeSafe configuration and errors
 src/lingq_lesson/typesafe/article_classifier.clj    TypeSafe classification
 src/lingq_lesson/typesafe/category_classifier.clj   TypeSafe category question
@@ -451,23 +455,22 @@ test/lingq_lesson/                                  Regression tests
 - status: `private`
 - level: estimated from article text unless `--jlpt-level` is supplied
 - tags: extracted from article metadata
-- voice: selected from the effective category unless `--voice` is provided; fallback `alloy`
+- voice: selected from the effective category unless `--voice` is provided; fallback `nanami`
 - category: classified by the selected provider unless overridden by `--category`
 - course: selected from the effective category unless `--course-id` is provided; fallback `Quick Imports`
-- TTS model: `gpt-4o-mini-tts`, narrating up to 300 characters per request
+- narration: Azure Speech HD voices, up to 1,500 characters per request
 - classifier: `openai` using `gpt-6-luna`
 - alternate classifier: `typesafe` using `jev-latest`
 
 Supported voices:
 
 ```text
-alloy echo nova onyx shimmer
+masaru nanami
 ```
 
 ## Roadmap
 
-See [the roadmap](docs/roadmap.md) for TTS provider research, migration planning,
-and classifier evaluation follow-up.
+See [the roadmap](docs/roadmap.md) for planned features and classifier evaluation follow-up.
 
 ## Notes
 

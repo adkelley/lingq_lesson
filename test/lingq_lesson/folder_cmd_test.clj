@@ -7,7 +7,7 @@
             [lingq-lesson.openai.description :as desc]
             [lingq-lesson.openai.article-classifier :as openai]
             [lingq-lesson.openai.image :as image]
-            [lingq-lesson.openai.text-to-speech :as tts]))
+            [lingq-lesson.azure.text-to-speech :as tts]))
 
 (use-fixtures :each
   (fn [run-test]
@@ -170,16 +170,18 @@
                   (catch clojure.lang.ExceptionInfo e e))]
       (is (= (set paths) (set (:found (ex-data error))))))))
 
-(deftest folder-uses-the-classified-category-for-narration
+(deftest folder-uses-the-voice-for-the-classified-category
   (fs/with-temp-dir [dir {}]
-    (let [categories (atom [])]
+    (let [voices (atom [])]
       (spit (str (fs/path dir "article.md")) "美術館を訪れました。" :encoding "UTF-8")
-      (with-redefs [tts/text-to-speech! (fn [_ opts]
-                                          (swap! categories conj (:category opts))
+      (with-redefs [openai/article-text->classification! (constantly {:category "politics" :jlpt-level "N3"})
+                    lingq/get-my-collections (constantly {:results [{:id 123 :title "Politics"}]})
+                    tts/text-to-speech! (fn [_ opts]
+                                          (swap! voices conj (:voice opts))
                                           :audio)
                     lingq/create-lesson (constantly :lesson)]
         (folder/folder {:opts {:folder (str dir)}})
-        (is (= ["culture"] @categories))))))
+        (is (= ["masaru"] @voices))))))
 
 (deftest finds-a-jpeg-cover-with-an-uppercase-extension
   (fs/with-temp-dir [dir {}]

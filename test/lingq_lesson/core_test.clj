@@ -11,7 +11,7 @@
             [lingq-lesson.openai.description :as desc]
             [lingq-lesson.openai.article-classifier :as openai]
             [lingq-lesson.typesafe.article-classifier :as typesafe]
-            [lingq-lesson.openai.text-to-speech :as tts]
+            [lingq-lesson.azure.text-to-speech :as tts]
             [lingq-lesson.lingq :as lingq]))
 
 (use-fixtures :each
@@ -39,7 +39,7 @@
                                                {:results [{:id 123 :title "Culture"}]})
                     tts/text-to-speech! (fn [text opts]
                                           (is (= "Title\n\n本文" text))
-                                          (is (= {:category "culture" :voice "onyx"} opts))
+                                          (is (= {:voice "masaru"} opts))
                                           (swap! calls conj :audio) :audio)
                     lingq/create-lesson (fn [lesson]
                                           (is (= (if override-level 4 3) (:level lesson)))
@@ -50,7 +50,7 @@
                        (#'url/create-lesson! {:url "https://example.com/article"
                                               :image "https://example.com/cover"
                                               :classifier provider :dry-run dry-run
-                                              :category "culture" :voice "onyx" :jlpt-level override-level}))]
+                                              :category "culture" :voice "masaru" :jlpt-level override-level}))]
           (is (= (cond-> (if override-level [] [provider])
                    (not dry-run) (into [:collections :audio :upload]))
                  @calls))
@@ -62,8 +62,10 @@
                    (str/index-of output "Creating audio")))))))))
 
 (deftest recommended-voices
-  (is (= "alloy" (#'lesson/resolve-voice "science-technology")))
-  (is (= "nova" (#'lesson/resolve-voice "culture"))))
+  (doseq [category ["politics" "business" "sports"]]
+    (is (= "masaru" (#'lesson/resolve-voice category))))
+  (doseq [category ["culture" "science-technology" "other" nil]]
+    (is (= "nanami" (#'lesson/resolve-voice category)))))
 
 (deftest cli-selects-only-the-requested-classifier
   (doseq [[flags expected category level]
@@ -170,8 +172,7 @@
                                    {:id 789 :title "Quick Imports"}]})
                       tts/text-to-speech!
                       (fn [_ audio-options]
-                        (is (= (or (:category options) "science-technology")
-                               (:category audio-options)))
+                        (is (= {:voice "nanami"} audio-options))
                         (swap! calls conj :audio)
                         :audio)
                       lingq/create-lesson
@@ -255,8 +256,8 @@
                                           (swap! voices conj (:voice opts))
                                           :audio)
                     lingq/create-lesson (constantly :lesson)]
-        (core/-main "folder" (str dir) "--voice" "nova")
-        (is (= ["nova"] @voices))))))
+        (core/-main "folder" (str dir) "--voice" "masaru")
+        (is (= ["masaru"] @voices))))))
 
 (deftest folder-command-imports-into-the-requested-course
   (fs/with-temp-dir [dir {}]

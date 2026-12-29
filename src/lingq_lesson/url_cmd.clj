@@ -1,13 +1,12 @@
 (ns lingq-lesson.url-cmd
   (:require
    [clojure.string :as str]
-   [lingq-lesson.audio-instructions :as audio-instructions]
+   [lingq-lesson.azure.text-to-speech :as tts]
    [lingq-lesson.lesson :as lesson]
    [lingq-lesson.lesson-options :as lesson-options]
    [lingq-lesson.lingq :as lingq]
    [lingq-lesson.openai.article-classifier :as openai-article-classifier]
    [lingq-lesson.openai.description :as desc]
-   [lingq-lesson.openai.text-to-speech :as tts]
    [lingq-lesson.parser :as parser]
    [lingq-lesson.typesafe.article-classifier :as typesafe-article-classifier]))
 
@@ -39,9 +38,9 @@
    :voice        {:desc (str "Voice to use " (lesson-options/supported-values-desc tts/voices))
                   :require false
                   :validate tts/supported-voice?}
-   :category        {:desc (str "Article subject category " (lesson-options/supported-values-desc audio-instructions/supported-categories))
+   :category        {:desc (str "Article subject category " (lesson-options/supported-values-desc lesson-options/supported-categories))
                      :require false
-                     :validate audio-instructions/supported-category?}
+                     :validate lesson-options/supported-category?}
    :image        {:desc "Cover image to use"
                   :require false
                   :validate valid-url?
@@ -65,7 +64,7 @@
                  :validate #(contains? lesson-options/supported-classifiers %)}})
 
 (def url-doc
-  "Create a private Japanese LingQ lesson from an article URL. Other languages are not supported. Category determines narration instructions and the default voice.
+  "Create a private Japanese LingQ lesson from an article URL. Other languages are not supported. Category determines the default voice.
 
   <url> is required and must be a valid URL.")
 

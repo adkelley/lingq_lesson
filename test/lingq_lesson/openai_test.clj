@@ -11,7 +11,9 @@
   (is (= {"authorization" "[REDACTED]"
           "content-type" "application/json"}
          (api/redact-headers {"Authorization" "Bearer secret"
-                              :content-type "application/json"}))))
+                              :content-type "application/json"})))
+  (is (= {"ocp-apim-subscription-key" "[REDACTED]"}
+         (api/redact-headers {"Ocp-Apim-Subscription-Key" "secret"}))))
 
 (deftest throw-response-error-includes-openai-error-message
   (try

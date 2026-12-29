@@ -7,8 +7,8 @@ readable text and article metadata and download a cover image. Folder imports
 read a local transcript and optional cover image; with `--generate-image`, they
 generate a missing cover with OpenAI and save it in the folder. Both classify the
 article's category and estimate JLPT difficulty with OpenAI or TypeSafe, generate
-Japanese descriptions and text-to-speech audio with OpenAI, and import the lesson
-into LingQ. Users can choose a course and classifier and override category, voice,
+Japanese descriptions with OpenAI and text-to-speech audio with Azure Speech, and
+import the lesson into LingQ. Users can choose a course and classifier and override category, voice,
 difficulty, and description. The CLI also lists, merges, patches, and deletes
 courses and lessons. See README.md for usage and the JLPT-to-LingQ level mapping.
 
@@ -27,14 +27,15 @@ All source files are under `src/lingq_lesson/`.
 - `url_cmd.clj` and `folder_cmd.clj`: import options and lesson orchestration.
 - `courses_cmd.clj`, `lessons_cmd.clj`, `merge_cmd.clj`, `patch_cmd.clj`, and `delete_cmd.clj`: course and lesson management commands.
 - `lesson.clj`: voice selection and audio creation.
-- `lesson_options.clj`: shared option values, difficulty mapping, and course selection.
+- `lesson_options.clj`: shared option values, categories, difficulty mapping, and course selection.
 - `parser.clj`: Defuddle integration, text cleanup, metadata, and image downloads.
-- `openai/`: article, category, and JLPT classification, description generation, cover image generation, and text-to-speech.
+- `openai/`: article, category, and JLPT classification, description generation, and cover image generation.
+- `azure/`: text-to-speech client and voices.
 - `typesafe/`: alternative article, category, and JLPT classification.
 - `audio.clj`: PCM joining and MP3 encoding with FFmpeg.
-- `audio_instructions.clj`: categories and their narration instructions.
+- `narration.clj`: text preparation and chunking for narration.
 - `api.clj`: shared JSON, request header, and error handling helpers.
-- `openai.clj` and `typesafe.clj`: provider endpoints, API keys, and error messages.
+- `openai.clj`, `typesafe.clj`, and `azure.clj`: provider endpoints, API keys, and error messages.
 - `lingq.clj`: LingQ API client, lesson import, retry handling, tokenization polling, and audio attachment.
 - `test/lingq_lesson/`: regression tests; `scripts/test_runner.clj`: Babashka test runner.
 
@@ -53,11 +54,11 @@ All source files are under `src/lingq_lesson/`.
 Read `LLM_CODE_STYLE.md` before writing or reviewing code.
 
 ## Environment
-- Lesson creation requires `OPENAI_API_KEY` and `LINGQ_API_KEY`; the TypeSafe classifier also requires `TYPESAFE_API_KEY`.
+- Lesson creation requires `OPENAI_API_KEY`, `LINGQ_API_KEY`, `AZURE_SPEECH_KEY`, and `AZURE_SPEECH_REGION`; the TypeSafe classifier also requires `TYPESAFE_API_KEY`.
 - Course and lesson management commands require `LINGQ_API_KEY`.
 - Dry runs need no LingQ key, only the selected classifier's key, and no key if both category and JLPT level are supplied.
 - Never print, log, or commit API keys
-- If exception data includes headers, authorization must be redacted
+- If exception data includes headers, `authorization` and `ocp-apim-subscription-key` must be redacted
 
 ## Dependencies
 - HTTP client: `hato`

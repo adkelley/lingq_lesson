@@ -38,11 +38,14 @@
                [(normalize-header-key k) v]))
         headers))
 
+(def ^:private secret-headers ["authorization" "ocp-apim-subscription-key"])
+
 (defn redact-headers [headers]
-  (let [headers (normalize-headers headers)]
-    (cond-> headers
-      (contains? headers "authorization")
-      (assoc "authorization" "[REDACTED]"))))
+  (reduce (fn [headers header]
+            (cond-> headers
+              (contains? headers header) (assoc header "[REDACTED]")))
+          (normalize-headers headers)
+          secret-headers))
 
 (defn throw-response-error [response request-headers status-message-fn]
   (let [{:keys [status body headers]} response

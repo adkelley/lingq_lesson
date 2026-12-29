@@ -3,6 +3,14 @@
 
 (def supported-classifiers #{"typesafe" "openai"})
 
+(def supported-categories
+  #{"society" "politics" "business" "sports" "international" "regional" "science-technology"
+    "culture" "lifestyle" "education-careers" "health" "weather" "other"})
+
+(defn supported-category?
+  [category]
+  (contains? supported-categories category))
+
 (defn print-assessment!
   [title description category difficulty]
   (println (format "Title: %s" title))

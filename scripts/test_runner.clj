@@ -1,7 +1,7 @@
 (ns test-runner
   (:require
    [clojure.test :as test]
-   [lingq-lesson.audio-instructions-test]
+   [lingq-lesson.narration-test]
    [lingq-lesson.audio-test]
    [lingq-lesson.text-to-speech-test]
    [lingq-lesson.courses-cmd-test]
@@ -19,7 +19,7 @@
    [lingq-lesson.image-test]))
 
 (defn run []
-  (let [{:keys [fail error]} (test/run-tests 'lingq-lesson.audio-instructions-test
+  (let [{:keys [fail error]} (test/run-tests 'lingq-lesson.narration-test
                                              'lingq-lesson.audio-test
                                              'lingq-lesson.text-to-speech-test
                                              'lingq-lesson.courses-cmd-test
