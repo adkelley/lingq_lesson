@@ -24,6 +24,7 @@ classes/
 !.zed/tasks.json
 !COMMIT.md
 !README.md
+!docs/roadmap.md
 !AGENTS.md
 !LLM_CODE_STYLE.md
 
