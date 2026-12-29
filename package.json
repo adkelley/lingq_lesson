@@ -10,6 +10,6 @@
     "test": "bb test"
   },
   "dependencies": {
-    "defuddle": "^0.18.1"
+    "defuddle": "^0.19.13"
   }
 }
