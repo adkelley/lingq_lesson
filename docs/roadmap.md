@@ -49,20 +49,13 @@ of a dispatch or parsing bug.
   and N3 versus N2.
 - Inspect probability distributions and confidence alongside the selected
   category and level; record the returned model version where available.
-- TypeSafe explicitly says English is its primary training language and where
-  accuracy is best. CJK support does not imply equal accuracy. See
-  [language support](https://docs.typesafe.ai/models#language-support).
-- Test option-order sensitivity when investigating TypeSafe disagreements;
-  its [Jev 1.13 limitations](https://docs.typesafe.ai/model-jaggedness/jev-1.13#choice-option-order)
-  document this behavior. Treat that warning as version-specific.
+- Check TypeSafe's accuracy on Japanese. The app uses `jev-1.16.0`. TypeSafe
+  lists better multilingual support since Jev 1.14 in its
+  [changelog](https://docs.typesafe.ai/changelog) but makes no claim about Japanese.
+- Test whether reordering the choices changes TypeSafe's answers, a
+  [known limitation](https://docs.typesafe.ai/model-jaggedness#choice-option-order).
 - Consider deriving categories from recognized Yomiuri URL sections, with model
   classification as a fallback. This is proposed work, not current behavior.
-
-## Fix: TypeSafe error messages
-
-When TypeSafe returns an error status, building the message fails with an arity
-error and hides the real cause. `typesafe/status-message` takes one argument, but
-`api/throw-response-error` passes two.
 
 ## Implemented: folder imports
 

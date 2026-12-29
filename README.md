@@ -342,7 +342,7 @@ asks LingQ to generate timestamps and waits for timestamp generation to finish.
 
 The selected classifier evaluates the cleaned article text with two choice
 questions: subject category and Japanese reading difficulty. TypeSafe uses
-`jev-latest` through its System One API; OpenAI uses `gpt-6-luna` through its
+`jev-1.16.0` through its System One API; OpenAI uses `gpt-6-luna` through its
 Decisions API. Both use equivalent instructions and descriptions for each
 category and JLPT level.
 
@@ -460,7 +460,7 @@ test/lingq_lesson/                                  Regression tests
 - course: selected from the effective category unless `--course-id` is provided; fallback `Quick Imports`
 - narration: Azure Speech HD voices, up to 1,500 characters per request
 - classifier: `openai` using `gpt-6-luna`
-- alternate classifier: `typesafe` using `jev-latest`
+- alternate classifier: `typesafe` using `jev-1.16.0`
 
 Supported voices:
 

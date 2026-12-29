@@ -14,6 +14,7 @@
    [lingq-lesson.difficulty-classifier-test]
    [lingq-lesson.lingq-test]
    [lingq-lesson.openai-test]
+   [lingq-lesson.typesafe-test]
    [lingq-lesson.parser-test]
    [lingq-lesson.category-classifier-test]
    [lingq-lesson.image-test]))
@@ -32,6 +33,7 @@
                                              'lingq-lesson.difficulty-classifier-test
                                              'lingq-lesson.lingq-test
                                              'lingq-lesson.openai-test
+                                             'lingq-lesson.typesafe-test
                                              'lingq-lesson.parser-test
                                              'lingq-lesson.category-classifier-test
                                              'lingq-lesson.image-test)]
