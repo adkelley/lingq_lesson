@@ -117,8 +117,8 @@
     (try
       (fs/write-bytes (fs/path folder (str title ".png")) bytes')
       (catch java.io.IOException e
-        (throw (ex-info "Could not write cover image" {:title title :folder folder} e)))
-      bytes')))
+        (throw (ex-info "Could not write cover image" {:title title :folder folder} e))))
+    bytes'))
 
 (defn- resolve-cover!
   "Returns the folder's cover bytes, generating a cover if requested and none exists."
